@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eu sou legal?</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;font-family:system-ui,Arial,sans-serif;background:linear-gradient(135deg,#f7d9e8,#dce8ff);color:#28243a}
+.card{width:min(100%,520px);padding:28px 22px 30px;border-radius:26px;background:rgba(255,255,255,.92);box-shadow:0 18px 55px #30265022;text-align:center}
+.emoji{font-size:44px;margin:4px 0 8px}
+h1{font-size:clamp(25px,6vw,34px);margin:0 0 8px}
+.subtitle{color:#706b7d;margin:0 0 20px}
+.tabs{display:flex;gap:8px;margin:0 auto 22px;max-width:360px}
+.tab{flex:1;padding:11px 12px;border-radius:14px;background:#f0edf6;color:#625b70;font-size:14px}
+.tab.active{background:#6c63d9;color:white}
+.panel{display:none}.panel.active{display:block}
+.arena{position:relative;width:100%;height:112px;display:flex;align-items:center;justify-content:center;gap:20px;margin-top:14px}
+button{border:0;border-radius:999px;padding:13px 28px;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+#yes{background:#31b879;color:white;box-shadow:0 7px 18px #31b87944}
+#no{background:#ff6b78;color:white;position:relative}
+#message{min-height:28px;margin-top:10px;font-weight:700;color:#31a36f}
+.question-list{display:grid;grid-template-columns:1fr 1fr;gap:9px;text-align:left;max-height:340px;overflow:auto;padding:2px}
+.question-choice{border-radius:13px;background:#f4f1fa;color:#494258;padding:12px 13px;text-align:left;font-size:14px;font-weight:600}
+.question-choice:hover{background:#e9e4fb}
+.question-choice.selected{background:#e4f7ed;color:#188653;outline:2px solid #31b879}
+.hint{font-size:12px;color:#817b8d;margin:12px 0 0}
+@media(max-width:390px){.card{padding:23px 15px}.question-list{grid-template-columns:1fr}.arena{gap:12px}button{padding:12px 24px}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="emoji">😎</div>
+  <h1>Uma perguntinha...</h1>
+  <p class="subtitle">Escolha uma pergunta e veja se consegue responder! 👀</p>
+
+  <nav class="tabs" aria-label="Abas">
+    <button class="tab active" id="playTab" type="button">🎮 Jogar</button>
+    <button class="tab" id="questionsTab" type="button">💬 Perguntas (20)</button>
+  </nav>
+
+  <section class="panel active" id="playPanel">
+    <h2 id="question" style="font-size:23px;margin:8px 0 4px">Eu sou legal?</h2>
+    <p style="color:#817b8d;margin:0">Escolha com sabedoria...</p>
+    <div class="arena" id="arena">
+      <button id="yes" type="button">Sim</button>
+      <button id="no" type="button">Não</button>
+    </div>
+    <div id="message" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="questionsPanel">
+    <p style="margin:0 0 13px;color:#706b7d">Escolha uma das 20 perguntas:</p>
+    <div class="question-list" id="questionList"></div>
+    <p class="hint">A pergunta escolhida aparece na aba Jogar.</p>
+  </section>
+</main>
+<script>
+const questions = [
+"Eu sou legal?",
+" aceita namorar comigo? 💍",
+"Sou teu best? 🤝",
+"Você gosta de mim? ❤️",
+"Eu sou engraçado? 😂",
+"Confia em mim? 🤞",
+"Sou uma pessoa especial? ✨",
+"Você sente minha falta? 🥺",
+"Eu sou bonito(a)? 😎",
+"Você sairia comigo? 🌹",
+"Sou seu amigo favorito? 🫶",
+"Você me daria um abraço? 🤗",
+"Posso te contar um segredo? 🤫",
+"Você gosta das nossas conversas? 💬",
+"Eu faço seu dia melhor? ☀️",
+"Você viajaria comigo? ✈️",
+"Sou uma pessoa confiável? 💯",
+"Você me escolheria para seu time? 🏆",
+"Vamos ser amigos para sempre? ♾️",
+"Tenho um lugar especial no seu coração? 💖"
+];
+const questionEl=document.getElementById('question');
+const list=document.getElementById('questionList');
+const arena=document.getElementById('arena');
+const noButton=document.getElementById('no');
+const yesButton=document.getElementById('yes');
+const message=document.getElementById('message');
+const playTab=document.getElementById('playTab');
+const questionsTab=document.getElementById('questionsTab');
+const playPanel=document.getElementById('playPanel');
+const questionsPanel=document.getElementById('questionsPanel');
+
+function showTab(which){
+  const playing=which==='play';
+  playTab.classList.toggle('active',playing);
+  questionsTab.classList.toggle('active',!playing);
+  playPanel.classList.toggle('active',playing);
+  questionsPanel.classList.toggle('active',!playing);
+}
+playTab.addEventListener('click',()=>showTab('play'));
+questionsTab.addEventListener('click',()=>showTab('questions'));
+
+function resetNoButton(){
+  noButton.style.position='relative';
+  noButton.style.left='auto';
+  noButton.style.top='auto';
+  noButton.style.transform='none';
+}
+function chooseQuestion(index){
+  questionEl.textContent=questions[index];
+  message.textContent='';
+  yesButton.textContent='Sim';
+  resetNoButton();
+  [...list.children].forEach((el,i)=>el.classList.toggle('selected',i===index));
+  showTab('play');
+}
+questions.forEach((q,i)=>{
+  const b=document.createElement('button');
+  b.type='button';b.className='question-choice';b.textContent=(i+1)+'. '+q.trim();
+  b.addEventListener('click',()=>chooseQuestion(i));
+  list.appendChild(b);
+});
+
+function runAway(pointerX,pointerY){
+  const area=arena.getBoundingClientRect();
+  const button=noButton.getBoundingClientRect();
+  const centerX=button.left+button.width/2;
+  const centerY=button.top+button.height/2;
+  if(Math.hypot(pointerX-centerX,pointerY-centerY)>105)return;
+  const maxX=Math.max(0,area.width-button.width);
+  const maxY=Math.max(0,area.height-button.height);
+  let x=0,y=0,tries=0;
+  do{
+    x=Math.random()*maxX;y=Math.random()*maxY;tries++;
+  }while(tries<30 && Math.hypot(area.left+x+button.width/2-pointerX,area.top+y+button.height/2-pointerY)<125);
+  noButton.style.position='absolute';
+  noButton.style.left=x+'px';
+  noButton.style.top=y+'px';
+}
+arena.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse')runAway(e.clientX,e.clientY);
+});
+noButton.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'){
+    e.preventDefault();
+    const r=arena.getBoundingClientRect();
+    runAway(r.left+r.width/2,r.top+r.height/2);
+  }
+});
+noButton.addEventListener('click',e=>{
+  e.preventDefault();
+  const r=arena.getBoundingClientRect();
+  runAway(r.left+r.width/2,r.top+r.height/2);
+});
+yesButton.addEventListener('click',()=>{
+  message.textContent='Eu sabia! 😁❤️';
+  yesButton.textContent='SIIIM!';
+});
+</script>
+</body>
+</html>
